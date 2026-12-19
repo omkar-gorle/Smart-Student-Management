@@ -1,6 +1,6 @@
 # UniManage
 
-![CI](https://github.com/omkar-gorle/Smart-Student-Management/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/omkar-gorle/Smart-Student-Management/actions/workflows/ci.yml/badge.svg?branch=fix%2Fsecurity-audit)
 
 UniManage is a full-stack student and academic management application for institutions that need secure role-based access to students, teachers, departments, courses, enrollment, attendance, examinations, results, announcements and academic analytics.
 
