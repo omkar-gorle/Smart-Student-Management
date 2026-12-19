@@ -1,16 +1,31 @@
 # Contributing
 
-## Setup
+## Branch naming
 
-1. Copy `.env.example` to `.env` and replace placeholder secrets.
-2. Install Java 21 and Node.js 22.
-3. Start the PostgreSQL database or use Docker Compose.
-4. Run the backend and frontend with the commands in `README.md`.
+- `feature/<short-description>`
+- `fix/<short-description>`
+- `chore/<short-description>`
+
+## Commit messages
+
+Use Conventional Commits:
+
+- `feat(students): add student profile`
+- `fix(auth): reject disabled accounts`
+- `chore(ci): add dependency caching`
 
 ## Validation
 
-- Backend: `cd backend && ./mvnw test`
-- Frontend: `cd frontend && npm run build`
-- Docker: `docker compose -f deployment/docker-compose.yml up --build`
+```bash
+cd backend
+./mvnw test
 
-Do not commit database files, build output, dependencies, `.env` files, or real credentials.
+cd ../frontend
+npm ci
+npm run build
+
+cd ..
+docker compose --env-file .env -f deployment/docker-compose.yml config
+```
+
+Do not commit `.env`, database files, build output, dependencies or generated artifacts.

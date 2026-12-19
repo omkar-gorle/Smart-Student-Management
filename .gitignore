@@ -6,3 +6,6 @@ target/
 !.env.example
 backend/data/
 *.log
+backend-test.log
+*.class
+*.jar
