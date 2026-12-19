@@ -98,7 +98,34 @@ public class AcademicService {
         if(attendance.findByStudentIdAndCourseIdAndAttendanceDate(r.studentId(),r.courseId(),r.attendanceDate()).isPresent())throw new ApiException(409,"Attendance already marked");
         var a=new Attendance();a.setStudent(s);a.setCourse(c);a.setMarkedBy(t);a.setAttendanceDate(r.attendanceDate());try{a.setStatus(Attendance.AttendanceStatus.valueOf(r.status().toUpperCase()));}catch(Exception ex){throw new ApiException(400,"Invalid attendance status");}a.setRemarks(r.remarks());attendance.save(a);return a.getId();
     }
+    @Transactional public void updateAttendance(Long id, AttendanceRequest r, String teacherUsername){
+        var a=attendance.findById(id).orElseThrow(()->new ApiException(404,"Attendance not found"));
+        if(teacherUsername != null){
+            var u=users.findByUsername(teacherUsername).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(!a.getMarkedBy().getId().equals(t.getId()) ||
+               assignments.findByCourseIdAndTeacherId(a.getCourse().getId(),t.getId()).isEmpty()){
+                throw new ApiException(403,"Attendance cannot be modified");
+            }
+        }
+        try{a.setStatus(Attendance.AttendanceStatus.valueOf(r.status().toUpperCase()));}catch(Exception ex){throw new ApiException(400,"Invalid attendance status");}
+        a.setRemarks(r.remarks());attendance.save(a);
+    }
+    @Transactional public void deleteAttendance(Long id, String teacherUsername){
+        var a=attendance.findById(id).orElseThrow(()->new ApiException(404,"Attendance not found"));
+        if(teacherUsername != null){
+            var u=users.findByUsername(teacherUsername).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(!a.getMarkedBy().getId().equals(t.getId())) throw new ApiException(403,"Attendance cannot be deleted");
+        }
+        attendance.delete(a);
+    }
     public List<Map<String,Object>> attendance(){return attendance.findAll().stream().<Map<String,Object>>map(a->Map.of("id",a.getId(),"studentId",a.getStudent().getId(),"courseId",a.getCourse().getId(),"date",a.getAttendanceDate().toString(),"status",a.getStatus().name())).toList();}
+    public List<Map<String,Object>> attendanceForStudent(Long studentId){
+        return attendance.findByStudentId(studentId).stream().<Map<String,Object>>map(a->Map.of(
+            "id",a.getId(),"courseId",a.getCourse().getId(),"date",a.getAttendanceDate().toString(),
+            "status",a.getStatus().name(),"remarks",a.getRemarks()==null?"":a.getRemarks())).toList();
+    }
 
     @Transactional public Long examination(ExaminationRequest r,String teacherUsername){
         var c=courses.findById(r.courseId()).orElseThrow();
@@ -110,6 +137,26 @@ public class AcademicService {
             }
         }
         var e=new Examination();e.setCourse(c);e.setName(r.name());e.setType(r.type());e.setMaximumMarks(r.maximumMarks());e.setExaminationDate(r.examinationDate());e.setAcademicYear(r.academicYear());e.setSemester(r.semester());examinations.save(e);return e.getId();
+    }
+    @Transactional public void updateExamination(Long id, ExaminationRequest r, String username){
+        var e=examinations.findById(id).orElseThrow(()->new ApiException(404,"Examination not found"));
+        if(username != null){
+            var u=users.findByUsername(username).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(assignments.findByCourseIdAndTeacherId(e.getCourse().getId(),t.getId()).isEmpty()) throw new ApiException(403,"Examination cannot be modified");
+        }
+        if(r.maximumMarks()!=null && r.maximumMarks()<=0) throw new ApiException(422,"Maximum marks must be positive");
+        e.setName(r.name());e.setType(r.type());e.setMaximumMarks(r.maximumMarks());e.setExaminationDate(r.examinationDate());e.setAcademicYear(r.academicYear());e.setSemester(r.semester());examinations.save(e);
+    }
+    @Transactional public void deleteExamination(Long id, String username){
+        var e=examinations.findById(id).orElseThrow(()->new ApiException(404,"Examination not found"));
+        if(username != null){
+            var u=users.findByUsername(username).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(assignments.findByCourseIdAndTeacherId(e.getCourse().getId(),t.getId()).isEmpty()) throw new ApiException(403,"Examination cannot be deleted");
+        }
+        if(!results.findByExaminationId(id).isEmpty()) throw new ApiException(409,"Examination has results");
+        examinations.delete(e);
     }
     public List<Map<String,Object>> examinations(){return examinations.findAll().stream().<Map<String,Object>>map(e->Map.of("id",e.getId(),"courseId",e.getCourse().getId(),"name",e.getName(),"maximumMarks",e.getMaximumMarks())).toList();}
     @Transactional public Long result(ResultRequest r){
@@ -129,6 +176,31 @@ public class AcademicService {
             throw new ApiException(403,"Course is not assigned");
         }
         return result(r);
+    }
+    @Transactional public void updateResult(Long id, ResultRequest r, String username){
+        var existing=results.findById(id).orElseThrow(()->new ApiException(404,"Result not found"));
+        if("PUBLISHED".equals(existing.getPublicationStatus())) throw new ApiException(409,"Published result cannot be changed");
+        if(username != null){
+            var u=users.findByUsername(username).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(assignments.findByCourseIdAndTeacherId(existing.getExamination().getCourse().getId(),t.getId()).isEmpty()) throw new ApiException(403,"Result cannot be modified");
+        }
+        var exam=existing.getExamination();
+        if(r.marksObtained().signum()<0||r.marksObtained().compareTo(BigDecimal.valueOf(exam.getMaximumMarks()))>0)throw new ApiException(422,"Marks out of range");
+        existing.setMarksObtained(r.marksObtained());
+        double pct=r.marksObtained().doubleValue()/exam.getMaximumMarks()*100;
+        if(pct>=90){existing.setGrade("A+");existing.setGradePoints(BigDecimal.valueOf(10));}else if(pct>=80){existing.setGrade("A");existing.setGradePoints(BigDecimal.valueOf(9));}else if(pct>=70){existing.setGrade("B");existing.setGradePoints(BigDecimal.valueOf(8));}else if(pct>=60){existing.setGrade("C");existing.setGradePoints(BigDecimal.valueOf(7));}else if(pct>=50){existing.setGrade("D");existing.setGradePoints(BigDecimal.valueOf(6));}else{existing.setGrade("F");existing.setGradePoints(BigDecimal.ZERO);}
+        results.save(existing);
+    }
+    @Transactional public void deleteResult(Long id, String username){
+        var existing=results.findById(id).orElseThrow(()->new ApiException(404,"Result not found"));
+        if("PUBLISHED".equals(existing.getPublicationStatus())) throw new ApiException(409,"Published result cannot be deleted");
+        if(username != null){
+            var u=users.findByUsername(username).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(assignments.findByCourseIdAndTeacherId(existing.getExamination().getCourse().getId(),t.getId()).isEmpty()) throw new ApiException(403,"Result cannot be deleted");
+        }
+        results.delete(existing);
     }
     @Transactional public void publishResult(Long id){var r=results.findById(id).orElseThrow();r.setPublicationStatus("PUBLISHED");r.setPublishedAt(Instant.now());results.save(r);}
     public List<Map<String,Object>> publishedResultsForStudent(Long studentId){return results.findByStudentId(studentId).stream().filter(r->"PUBLISHED".equals(r.getPublicationStatus())).<Map<String,Object>>map(r->Map.of("id",r.getId(),"examination",r.getExamination().getName(),"marks",r.getMarksObtained(),"grade",r.getGrade(),"gradePoints",r.getGradePoints())).toList();}

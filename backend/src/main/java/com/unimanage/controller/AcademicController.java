@@ -36,9 +36,31 @@ public class AcademicController {
     @PostMapping("/attendance")
     @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
     public Map<String,Object> attendance(@Valid @RequestBody AttendanceRequest r,Authentication auth){return Map.of("id",service.attendance(r,auth.getName()),"status","MARKED");}
+    @PutMapping("/attendance/{id}")
+    @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
+    public Map<String,String> updateAttendance(@PathVariable Long id,@Valid @RequestBody AttendanceRequest r,Authentication auth){service.updateAttendance(id,r,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","UPDATED");}
+    @DeleteMapping("/attendance/{id}")
+    @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
+    public Map<String,String> deleteAttendance(@PathVariable Long id,Authentication auth){service.deleteAttendance(id,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","DELETED");}
+    @GetMapping("/attendance/student/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STUDENT')")
+    public Object studentAttendance(@PathVariable Long id,Authentication auth){
+        if(auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_STUDENT"))){
+            var u=users.findByUsername(auth.getName()).orElseThrow();
+            var s=students.findByUserAccountId(u.getId()).orElseThrow();
+            if(!s.getId().equals(id))throw new ApiException(403,"Forbidden");
+        }
+        return service.attendanceForStudent(id);
+    }
     @PostMapping("/examinations")
     @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
     public Map<String,Object> examination(@Valid @RequestBody ExaminationRequest r,Authentication auth){return Map.of("id",service.examination(r,auth.getName()),"status","ACTIVE");}
+    @PutMapping("/examinations/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    public Map<String,String> updateExamination(@PathVariable Long id,@Valid @RequestBody ExaminationRequest r,Authentication auth){service.updateExamination(id,r,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","UPDATED");}
+    @DeleteMapping("/examinations/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    public Map<String,String> deleteExamination(@PathVariable Long id,Authentication auth){service.deleteExamination(id,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","DELETED");}
     @PostMapping("/results")
     @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
     public Map<String,Object> result(@Valid @RequestBody ResultRequest r,Authentication auth){
@@ -50,6 +72,12 @@ public class AcademicController {
     @PostMapping("/results/{id}/publish")
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String,String> publish(@PathVariable Long id){service.publishResult(id);return Map.of("publicationStatus","PUBLISHED");}
+    @PutMapping("/results/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    public Map<String,String> updateResult(@PathVariable Long id,@Valid @RequestBody ResultRequest r,Authentication auth){service.updateResult(id,r,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","UPDATED");}
+    @DeleteMapping("/results/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('TEACHER')")
+    public Map<String,String> deleteResult(@PathVariable Long id,Authentication auth){service.deleteResult(id,auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))?auth.getName():null);return Map.of("status","DELETED");}
     @GetMapping("/results/student/{id}")
     @PreAuthorize("hasRole('ADMIN') or hasRole('STUDENT')")
     public Object studentResults(@PathVariable Long id,Authentication auth){if(auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_STUDENT"))){var u=users.findByUsername(auth.getName()).orElseThrow();var s=students.findByUserAccountId(u.getId()).orElseThrow();if(!s.getId().equals(id))throw new ApiException(403,"Forbidden");}return service.publishedResultsForStudent(id);}

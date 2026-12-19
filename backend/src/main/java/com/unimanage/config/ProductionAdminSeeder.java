@@ -18,6 +18,9 @@ public class ProductionAdminSeeder {
             @Value("${BOOTSTRAP_ADMIN_PASSWORD:}") String password) {
         return args -> {
             if (username.isBlank() || email.isBlank() || password.isBlank()) return;
+            if (password.length() < 12) {
+                throw new IllegalStateException("BOOTSTRAP_ADMIN_PASSWORD must contain at least 12 characters");
+            }
             if (users.count() != 0) return;
             var admin = new UserAccount();
             admin.setUsername(username);
