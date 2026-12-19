@@ -4,6 +4,7 @@ import com.unimanage.entity.Role;
 import com.unimanage.entity.UserAccount;
 import org.junit.jupiter.api.Test;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JwtServiceTest {
@@ -37,5 +38,16 @@ class JwtServiceTest {
         user.setRole(Role.ADMIN);
         var token = service.generate(user);
         assertEquals("test-admin", service.parse(token).getPayload().getSubject());
+    }
+
+    @Test
+    void rejectsTamperedJwtSignature() {
+        var issuer = new JwtService("IssuerSecretThatIsAtLeast32CharactersLong", 3600000);
+        var verifier = new JwtService("VerifierSecretThatIsAtLeast32CharactersLong", 3600000);
+        var user = new UserAccount();
+        user.setUsername("test-admin");
+        user.setRole(Role.ADMIN);
+        var token = issuer.generate(user);
+        assertThrows(JwtException.class, () -> verifier.parse(token));
     }
 }
