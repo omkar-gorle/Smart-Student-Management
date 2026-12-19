@@ -18,7 +18,7 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - run: bash ./mvnw test
+      - run: mvn test
         working-directory: backend
 
   frontend:
