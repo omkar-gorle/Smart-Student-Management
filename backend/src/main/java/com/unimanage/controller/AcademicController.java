@@ -41,7 +41,12 @@ public class AcademicController {
     public Map<String,Object> examination(@Valid @RequestBody ExaminationRequest r,Authentication auth){return Map.of("id",service.examination(r,auth.getName()),"status","ACTIVE");}
     @PostMapping("/results")
     @PreAuthorize("hasRole('TEACHER') or hasRole('ADMIN')")
-    public Map<String,Object> result(@Valid @RequestBody ResultRequest r){return Map.of("id",service.result(r),"publicationStatus","DRAFT");}
+    public Map<String,Object> result(@Valid @RequestBody ResultRequest r,Authentication auth){
+        Long id=auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TEACHER"))
+            ?service.result(r,auth.getName())
+            :service.result(r);
+        return Map.of("id",id,"publicationStatus","DRAFT");
+    }
     @PostMapping("/results/{id}/publish")
     @PreAuthorize("hasRole('ADMIN')")
     public Map<String,String> publish(@PathVariable Long id){service.publishResult(id);return Map.of("publicationStatus","PUBLISHED");}

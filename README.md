@@ -96,7 +96,7 @@ Start the application:
 docker compose --env-file .env -f deployment/docker-compose.yml up --build
 ```
 
-Open `http://localhost:5173`. The API is available at `http://localhost:8081/api/v1`.
+Open `http://localhost:5173`. The frontend proxies API requests to the backend at `/api/v1`.
 
 ## Tests
 
@@ -132,3 +132,7 @@ Development-only seed accounts are enabled only with the `dev` profile:
 - JWT secrets must be at least 32 characters.
 - H2 is test/development-only and the production profile disables it.
 - CORS is restricted by `CORS_ALLOWED_ORIGIN`.
+
+## HTTPS
+
+For local development, Docker Compose uses HTTP on the private development network. In production, terminate TLS at a managed load balancer or HTTPS reverse proxy, redirect HTTP to HTTPS, and set `CORS_ALLOWED_ORIGIN` to the public HTTPS frontend origin. Do not expose the backend container port directly.

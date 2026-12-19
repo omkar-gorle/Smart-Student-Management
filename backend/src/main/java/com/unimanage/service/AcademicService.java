@@ -53,7 +53,7 @@ public class AcademicService {
         if(students.existsByEmail(r.email())||students.existsByRegistrationNumber(r.registrationNumber())) throw new ApiException(409,"Duplicate student");
         var d=departments.findById(r.departmentId()).orElseThrow(()->new ApiException(404,"Department not found"));
         var u=new UserAccount();u.setUsername(r.registrationNumber().toLowerCase());u.setEmail(r.email());
-        u.setPasswordHash(passwords.encode(r.password()==null||r.password().isBlank()?"ChangeMe123!":r.password()));u.setRole(Role.STUDENT);users.save(u);
+        u.setPasswordHash(passwords.encode(r.password()));u.setRole(Role.STUDENT);users.save(u);
         var s=new Student();s.setRegistrationNumber(r.registrationNumber());s.setFirstName(r.firstName());s.setLastName(r.lastName());s.setEmail(r.email());s.setPhone(r.phone());
         s.setDateOfBirth(r.dateOfBirth());s.setDepartment(d);s.setCurrentSemester(r.currentSemester()==null?1:r.currentSemester());s.setUserAccount(u);students.save(s);
         return student(s);
@@ -70,7 +70,7 @@ public class AcademicService {
     @Transactional public TeacherResponse createTeacher(TeacherRequest r){
         if(teachers.existsByEmail(r.email())) throw new ApiException(409,"Duplicate teacher");
         var d=departments.findById(r.departmentId()).orElseThrow(()->new ApiException(404,"Department not found"));
-        var u=new UserAccount();u.setUsername(r.employeeId().toLowerCase());u.setEmail(r.email());u.setPasswordHash(passwords.encode(r.password()==null||r.password().isBlank()?"ChangeMe123!":r.password()));u.setRole(Role.TEACHER);users.save(u);
+        var u=new UserAccount();u.setUsername(r.employeeId().toLowerCase());u.setEmail(r.email());u.setPasswordHash(passwords.encode(r.password()));u.setRole(Role.TEACHER);users.save(u);
         var t=new Teacher();t.setEmployeeId(r.employeeId());t.setFirstName(r.firstName());t.setLastName(r.lastName());t.setEmail(r.email());t.setPhone(r.phone());t.setDepartment(d);t.setDesignation(r.designation());t.setUserAccount(u);teachers.save(t);
         return teacher(t);
     }
@@ -102,6 +102,13 @@ public class AcademicService {
 
     @Transactional public Long examination(ExaminationRequest r,String teacherUsername){
         var c=courses.findById(r.courseId()).orElseThrow();
+        if(teacherUsername != null){
+            var u=users.findByUsername(teacherUsername).orElseThrow();
+            var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+            if(assignments.findByCourseIdAndTeacherId(r.courseId(),t.getId()).isEmpty()){
+                throw new ApiException(403,"Course is not assigned");
+            }
+        }
         var e=new Examination();e.setCourse(c);e.setName(r.name());e.setType(r.type());e.setMaximumMarks(r.maximumMarks());e.setExaminationDate(r.examinationDate());e.setAcademicYear(r.academicYear());e.setSemester(r.semester());examinations.save(e);return e.getId();
     }
     public List<Map<String,Object>> examinations(){return examinations.findAll().stream().<Map<String,Object>>map(e->Map.of("id",e.getId(),"courseId",e.getCourse().getId(),"name",e.getName(),"maximumMarks",e.getMaximumMarks())).toList();}
@@ -113,6 +120,15 @@ public class AcademicService {
         double pct=r.marksObtained().doubleValue()/e.getMaximumMarks()*100;
         if(pct>=90){result.setGrade("A+");result.setGradePoints(BigDecimal.valueOf(10));}else if(pct>=80){result.setGrade("A");result.setGradePoints(BigDecimal.valueOf(9));}else if(pct>=70){result.setGrade("B");result.setGradePoints(BigDecimal.valueOf(8));}else if(pct>=60){result.setGrade("C");result.setGradePoints(BigDecimal.valueOf(7));}else if(pct>=50){result.setGrade("D");result.setGradePoints(BigDecimal.valueOf(6));}else{result.setGrade("F");result.setGradePoints(BigDecimal.ZERO);}
         results.save(result);return result.getId();
+    }
+    @Transactional public Long result(ResultRequest r,String teacherUsername){
+        var e=examinations.findById(r.examinationId()).orElseThrow();
+        var u=users.findByUsername(teacherUsername).orElseThrow();
+        var t=teachers.findByUserAccountId(u.getId()).orElseThrow();
+        if(assignments.findByCourseIdAndTeacherId(e.getCourse().getId(),t.getId()).isEmpty()){
+            throw new ApiException(403,"Course is not assigned");
+        }
+        return result(r);
     }
     @Transactional public void publishResult(Long id){var r=results.findById(id).orElseThrow();r.setPublicationStatus("PUBLISHED");r.setPublishedAt(Instant.now());results.save(r);}
     public List<Map<String,Object>> publishedResultsForStudent(Long studentId){return results.findByStudentId(studentId).stream().filter(r->"PUBLISHED".equals(r.getPublicationStatus())).<Map<String,Object>>map(r->Map.of("id",r.getId(),"examination",r.getExamination().getName(),"marks",r.getMarksObtained(),"grade",r.getGrade(),"gradePoints",r.getGradePoints())).toList();}

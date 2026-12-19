@@ -8,11 +8,13 @@ public class CommonDtos {
     public record DepartmentRequest(@NotBlank @Size(max=20) String code, @NotBlank @Size(max=120) String name, @Size(max=500) String description) {}
     public record DepartmentResponse(Long id, String code, String name, String description, String status) {}
     public record StudentRequest(@NotBlank String registrationNumber, @NotBlank String firstName, @NotBlank String lastName,
-        @Email @NotBlank String email, String phone, LocalDate dateOfBirth, @NotNull Long departmentId, Integer currentSemester, String password) {}
+        @Email @NotBlank String email, String phone, LocalDate dateOfBirth, @NotNull Long departmentId, Integer currentSemester,
+        @NotBlank @Size(min=12,max=128) String password) {}
     public record StudentResponse(Long id, String registrationNumber, String firstName, String lastName, String email,
         String phone, LocalDate dateOfBirth, Long departmentId, String departmentName, Integer currentSemester, String status, Long userAccountId) {}
     public record TeacherRequest(@NotBlank String employeeId, @NotBlank String firstName, @NotBlank String lastName,
-        @Email @NotBlank String email, String phone, @NotNull Long departmentId, String designation, String password) {}
+        @Email @NotBlank String email, String phone, @NotNull Long departmentId, String designation,
+        @NotBlank @Size(min=12,max=128) String password) {}
     public record TeacherResponse(Long id, String employeeId, String firstName, String lastName, String email,
         String phone, Long departmentId, String departmentName, String designation, String status, Long userAccountId) {}
     public record CourseRequest(@NotBlank String code, @NotBlank String name, String description, @NotNull @Positive Integer credits,

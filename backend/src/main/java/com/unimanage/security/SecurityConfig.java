@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.cors.*;
 import java.util.List;
 
@@ -39,6 +40,9 @@ public class SecurityConfig {
         http.csrf(csrf->csrf.disable())
             .cors(cors->cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm->sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint((request,response,exception) ->
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication required")))
             .authorizeHttpRequests(auth->auth
                 .requestMatchers("/api/v1/auth/login","/actuator/health","/v3/api-docs/**","/swagger-ui/**").permitAll()
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
