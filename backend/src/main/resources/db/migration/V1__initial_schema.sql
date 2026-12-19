@@ -1,0 +1,27 @@
+CREATE TABLE user_accounts (
+ id BIGSERIAL PRIMARY KEY, username VARCHAR(100) NOT NULL UNIQUE, email VARCHAR(180) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL, role VARCHAR(20) NOT NULL, enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ account_locked BOOLEAN NOT NULL DEFAULT FALSE, failed_attempts INTEGER NOT NULL DEFAULT 0,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE departments (
+ id BIGSERIAL PRIMARY KEY, department_code VARCHAR(20) NOT NULL UNIQUE, department_name VARCHAR(120) NOT NULL,
+ description VARCHAR(500), status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+);
+
+CREATE TABLE students (
+ id BIGSERIAL PRIMARY KEY, registration_number VARCHAR(30) NOT NULL UNIQUE, first_name VARCHAR(80) NOT NULL,
+ last_name VARCHAR(80) NOT NULL, email VARCHAR(180) NOT NULL UNIQUE, phone VARCHAR(30),
+ date_of_birth DATE, department_id BIGINT NOT NULL REFERENCES departments(id),
+ admission_date DATE, current_semester INTEGER, status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+ user_account_id BIGINT UNIQUE REFERENCES user_accounts(id)
+);
+
+CREATE TABLE teachers (
+ id BIGSERIAL PRIMARY KEY, employee_id VARCHAR(30) NOT NULL UNIQUE, first_name VARCHAR(80) NOT NULL,
+ last_name VARCHAR(80) NOT NULL, email VARCHAR(180) NOT NULL UNIQUE, phone VARCHAR(30),
+ department_id BIGINT NOT NULL REFERENCES departments(id), designation VARCHAR(120),
+ joining_date DATE, status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+ user_account_id BIGINT UNIQUE REFERENCES user_accounts(id)
+);
