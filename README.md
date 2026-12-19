@@ -66,3 +66,10 @@ npm run build
 - Production requires PostgreSQL environment variables.
 - Development demo seeding is profile-specific.
 - H2 is not exposed by production configuration.
+
+## Project structure
+
+- `backend/` — Spring Boot REST API and database migrations
+- `frontend/` — browser application
+- `deployment/` — Docker Compose deployment configuration
+- `.github/workflows/` — continuous integration workflow
